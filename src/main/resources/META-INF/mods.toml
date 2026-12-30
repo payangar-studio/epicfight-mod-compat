@@ -134,3 +134,12 @@ mandatory = false
 versionRange = "${mutantmonsters_version_range}"
 ordering = "AFTER"
 side = "BOTH"
+
+# Not a compat target: this addon ships its own files for Iron's Spells rapiers, at
+# the same paths as ours. The last pack loaded wins, and theirs has a real rapier moveset.
+[[dependencies."${mod_id}"]]
+modId = "refm"
+mandatory = false
+versionRange = "[0,)"
+ordering = "BEFORE"
+side = "BOTH"
