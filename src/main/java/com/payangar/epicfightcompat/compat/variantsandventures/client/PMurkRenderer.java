@@ -7,14 +7,12 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
-import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import yesman.epicfight.api.asset.AssetAccessor;
 import yesman.epicfight.api.client.model.SkinnedMesh;
 import yesman.epicfight.api.client.model.transformer.HumanoidModelBaker;
 import yesman.epicfight.client.renderer.patched.entity.PatchedLivingEntityRenderer;
-import yesman.epicfight.client.renderer.patched.layer.EmptyLayer;
 import yesman.epicfight.world.capabilities.entitypatch.mob.SkeletonPatch;
 
 /**
@@ -41,8 +39,6 @@ public class PMurkRenderer extends PatchedLivingEntityRenderer<MurkEntity, Skele
 
         this.meshWithCorals = bake(context, false);
         this.meshNoCorals = bake(context, true);
-
-        this.addPatchedLayer(HumanoidArmorLayer.class, new EmptyLayer<>());
     }
 
     private static AssetAccessor<SkinnedMesh> bake(EntityRendererProvider.Context context, boolean sheared) {

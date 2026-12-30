@@ -6,7 +6,6 @@ import net.minecraft.client.model.PiglinModel;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.layers.CustomHeadLayer;
-import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
@@ -15,7 +14,6 @@ import yesman.epicfight.api.asset.AssetAccessor;
 import yesman.epicfight.api.client.model.SkinnedMesh;
 import yesman.epicfight.api.client.model.transformer.HumanoidModelBaker;
 import yesman.epicfight.client.renderer.patched.entity.PatchedLivingEntityRenderer;
-import yesman.epicfight.client.renderer.patched.layer.EmptyLayer;
 import yesman.epicfight.client.renderer.patched.layer.PatchedHeadLayer;
 import yesman.epicfight.client.renderer.patched.layer.PatchedItemInHandLayer;
 import yesman.epicfight.world.capabilities.entitypatch.mob.PiglinPatch;
@@ -28,9 +26,7 @@ import yesman.epicfight.world.capabilities.entitypatch.mob.PiglinPatch;
  * <p>The vanilla Piglin Hunter renderer extends {@code HumanoidMobRenderer}, so
  * it ships with {@code ItemInHandLayer} + {@code CustomHeadLayer} for free; we
  * patch both to EF equivalents. The mod adds its own {@code HumanoidArmorLayer}
- * which we silence with {@link EmptyLayer} -- patched piglin armor would require
- * its own bake (see Guard Villagers for the full pattern) and is rarely visible
- * since Piglin Hunters don't spawn with armor.
+ * with the piglin armor models, which EF bakes onto the armature by itself.
  *
  * <p>Note on the patch type: {@link PiglinPatch} is bound to {@code Piglin},
  * and PiglinHunter extends {@code Piglin}, so the unchecked cast inside
@@ -53,7 +49,6 @@ public class PPiglinHunterRenderer extends PatchedLivingEntityRenderer<Piglin, P
 
         this.addPatchedLayer(ItemInHandLayer.class, new PatchedItemInHandLayer<>());
         this.addPatchedLayer(CustomHeadLayer.class, new PatchedHeadLayer<>());
-        this.addPatchedLayer(HumanoidArmorLayer.class, new EmptyLayer<>());
     }
 
     @Override

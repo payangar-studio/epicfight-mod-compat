@@ -37,10 +37,6 @@ import yesman.epicfight.client.renderer.patched.layer.PatchedHeadLayer;
  *     <li>{@code GuardVariantLayer} → {@code GuardVariantOverlayLayer} (re-skins the EF mesh with the biome variant)</li>
  *     <li>{@code HumanoidArmorLayer} → {@code GuardArmorPatchedLayer} (bakes armor sub-models into EF meshes)</li>
  * </ul>
- *
- * <p>We do NOT call {@code initLayerLast(...)} -- the fallback there is
- * {@code RenderOriginalModelLayer}, which redraws the Guard's HumanoidModel and
- * doubles every cube (nose, hat band, sleeves, …).
  */
 public class PGuardRenderer extends PatchedLivingEntityRenderer<Guard, GuardPatch, HumanoidModel<Guard>, GuardRenderer, SkinnedMesh> {
     // Guard Villagers exposes its own ModelLayerLocations on 1.20.1; reusing them

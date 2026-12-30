@@ -20,8 +20,8 @@ import yesman.epicfight.world.capabilities.entitypatch.mob.WitherSkeletonPatch;
  * feet with Y up and a 180-degree Y rotation already applied (see
  * {@code PatchedEntityRenderer.mulPoseStack}). The vanilla layer was written
  * against {@code LivingEntityRenderer.render}'s coord space: Y-flipped, origin
- * translated to the head. We reproduce that here with the same recipe the EF
- * fallback {@code RenderOriginalModelLayer} uses for unpatched vanilla layers:
+ * translated to the head. We reproduce that here with the same recipe as EF's
+ * {@code RenderOriginalModelLayer}:
  * multiply by the {@code Root} joint matrix, lift by the humanoid renderer's
  * height correction (0.75), then flip Y/X.
  */
