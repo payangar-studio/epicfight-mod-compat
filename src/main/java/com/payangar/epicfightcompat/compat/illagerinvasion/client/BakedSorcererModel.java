@@ -20,6 +20,6 @@ import net.minecraft.client.model.geom.ModelPart;
  */
 public class BakedSorcererModel extends HumanoidModel<Sorcerer> {
     public BakedSorcererModel(ModelPart root) {
-        super(IllagerRootWrapper.promoteHat(root));
+        super(IllagerRootWrapper.withRootHat(root));
     }
 }

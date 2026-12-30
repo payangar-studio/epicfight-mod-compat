@@ -11,6 +11,6 @@ import net.minecraft.client.model.geom.ModelPart;
  */
 public class BakedFirecallerModel extends HumanoidModel<Firecaller> {
     public BakedFirecallerModel(ModelPart root) {
-        super(IllagerRootWrapper.promoteHat(root));
+        super(IllagerRootWrapper.withRootHat(root));
     }
 }
