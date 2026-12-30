@@ -9,6 +9,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.event.AddPackFindersEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
 import org.slf4j.Logger;
 import yesman.epicfight.api.client.event.EpicFightClientEventHooks;
@@ -24,6 +25,7 @@ public class EpicFightCompat {
     public EpicFightCompat(IEventBus modEventBus) {
         LOGGER.info("Epic Fight Compat initializing");
 
+        modEventBus.addListener(this::onAddPackFinders);
         modEventBus.addListener(this::onAttributeModification);
         modEventBus.addListener(this::onCommonSetup);
 
@@ -33,6 +35,10 @@ public class EpicFightCompat {
             modEventBus.addListener(this::onClientSetup);
             EpicFightClientEventHooks.Registry.ADD_PATCHED_ENTITY.registerEvent(this::onClientAddPatchedEntity);
         }
+    }
+
+    private void onAddPackFinders(AddPackFindersEvent event) {
+        CompatRegistry.forEachActive(module -> module.registerDataPacks(event));
     }
 
     private void onAttributeModification(EntityAttributeModificationEvent event) {
