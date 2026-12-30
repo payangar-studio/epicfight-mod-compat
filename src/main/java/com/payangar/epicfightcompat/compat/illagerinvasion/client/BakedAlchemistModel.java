@@ -12,6 +12,6 @@ import net.minecraft.client.model.geom.ModelPart;
  */
 public class BakedAlchemistModel extends HumanoidModel<Alchemist> {
     public BakedAlchemistModel(ModelPart root) {
-        super(IllagerRootWrapper.promoteHat(root));
+        super(IllagerRootWrapper.withRootHat(root));
     }
 }

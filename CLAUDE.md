@@ -12,11 +12,11 @@ Pour chaque mod cible, deux scopes possibles :
 
 **Armes** :
 - Si une arme du mod hérite d'une classe vanilla déjà gérée par EF (`SwordItem`, `AxeItem`, `BowItem`, `CrossbowItem`, etc.) et qu'un preset EF colle à son archétype (sword, greatsword, longsword, dagger, spear, tachi…) → on lui assigne explicitement ce preset via le datapack `capabilities/weapons/`.
-- Si l'arme n'a pas d'équivalent EF naturel (scythe, staff/wand de spell-casting, arme exotique) → **on ne fait rien**. Soit elle reste vanilla (cas des `CastingItem`), soit elle tombe sur le fallback class-hierarchy d'EF (les `SwordItem` deviennent `epicfight:bokken` par défaut). Mieux vaut un défaut neutre qu'une animation incohérente.
+- Si l'arme n'a pas d'équivalent EF naturel (scythe, staff/wand de spell-casting, arme exotique) → **on ne fait rien**. Soit elle reste vanilla (cas des `CastingItem`), soit elle tombe sur le fallback class-hierarchy d'EF (les `SwordItem` deviennent `epicfight:sword` par défaut). Mieux vaut un défaut neutre qu'une animation incohérente.
 
 ## Comment Epic Fight expose la compat (faits vérifiés)
 
-Source : `~/Minecraft/mods/.sources/epic-fight/` branche `1.21.1` (libs.versions.toml = `21.17.1` au moment de la dernière analyse, le runtime cible la release Modrinth `21.17.2` qui inclut quelques patchs post-source).
+Source : `~/Minecraft/mods/.sources/epic-fight/` branche `1.21.1`, complétée par le jar `21.18.0` publié sur Modrinth, que le build cible.
 
 ### Système data-driven
 
@@ -47,6 +47,14 @@ Helpers à mimer (privés dans EF, dupliqués chez nous dans `EpicFightAttribute
 
 Inutile pour le cas standard "même chose qu'un zombie vanilla mais avec une autre texture", où le datapack suffit.
 
+### Pièges du rendu et du combat patchés
+
+- **Preset datapack et renderer custom s'excluent** : le preset réenregistre le renderer vanilla et écrase le nôtre. Dès qu'une entité a son propre renderer patché, tout passe par Java (patch, armature, renderer).
+- **Couches vanilla non déclarées** : EF les dessine lui-même (`SyncedModelLayer`). Si le modèle du mob est un `HumanoidModel`, elles suivent l'animation, armure comprise : ne rien déclarer. Sinon (illagers), elles gardent la pose vanilla : acceptable pour un objet posé sur le mob (perroquet), faux pour une couche qui redessine le corps (dorures, bouclier), qu'il faut déclarer avec `addPatchedLayer`.
+- **Échelle et décalage** : EF ignore le `scale()` du renderer vanilla, à réappliquer dans `mulPoseStack`. Le `getRenderOffset()`, lui, est déjà appliqué quand EF prend la main.
+- **Mobs invoqués** : une attaque EF balaie une zone et s'arrête à un nombre limité de cibles touchées. Si le mod attribue les dégâts à l'invocateur, EF croit que le mob a raté et ne s'arrête jamais : passer par `SummonHits` dans `attack()`. Vérifier aussi en jeu que le mod épargne l'invocateur (c'est le cas d'Iron's Spells et de Simply Swords).
+- **Renderer GeckoLib** : un renderer patché ne peut pas l'utiliser. Si une entité y passe le temps d'une animation, `overrideRender()` doit renvoyer `false` pendant ce temps.
+
 ## Comment Epic Fight expose la compat armes (faits vérifiés)
 
 ### Système data-driven
@@ -67,11 +75,11 @@ Inutile pour le cas standard "même chose qu'un zombie vanilla mais avec une aut
 1. **JSON explicite** (`capabilities/weapons/<item>.json`) — priorité max.
 2. **Regex de path** (`capabilities/weapons/item_keyword/<type>.json`). Les regexes EF par défaut sont `.*_sword`, `.*_dagger`, `.*_longsword`, `.*_greatsword`, `.*_spear`, `.*_tachi`, `.*_uchigatana`, `.*_axe`, `.*_bow`, `.*_crossbow`, `.*_pickaxe`, `.*_shovel`, `.*_hoe`, `.*_fist`. Le matching est ancré (équivalent `String.matches()` Java) et s'applique à la **resource location complète** (`<namespace>:<path>`), ce qui permet de scoper des regexes à un mod précis (cf. section "Stratégie regex" ci-dessous).
 3. **Fallback par classe** (`registerWeaponTypesByClass`) :
-   - `SwordItem` → `epicfight:bokken` (le sword preset générique)
+   - `SwordItem` → `sword`
    - `AxeItem` → `axe`, `PickaxeItem` → `pickaxe`, `ShovelItem` → `shovel`, `HoeItem` → `hoe`
    - `BowItem` → `bow`, `CrossbowItem` → `crossbow`, `ShieldItem` → `shield`, `ArmorItem` → `armor`, `MapItem` → `map`
 
-Conséquence importante : **un item qui n'hérite d'aucune de ces classes (ex : `CastingItem`) n'obtient aucune capability EF** et reste vanilla. Inversement, un `SwordItem` aura toujours au moins le preset BOKKEN — il n'y a pas de mécanisme pour opt-out d'une capability tout en restant un `SwordItem`.
+Conséquence importante : **un item qui n'hérite d'aucune de ces classes (ex : `CastingItem`) n'obtient aucune capability EF** et reste vanilla. Inversement, un `SwordItem` aura toujours au moins le preset `sword` — il n'y a pas de mécanisme pour opt-out d'une capability tout en restant un `SwordItem`.
 
 ### Stratégie regex pour mods à grand catalogue
 

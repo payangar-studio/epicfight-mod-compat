@@ -18,18 +18,10 @@ import java.util.Map;
  * {@code hat} as a child of {@code head} -- because they extend
  * {@code HierarchicalModel}, not {@code HumanoidModel}.
  *
- * <p>This wrapper re-mounts the head's {@code hat} child at root level so
- * {@code new HumanoidModel<>(wrappedRoot)} doesn't blow up looking for it. The
- * promoted {@code hat} reference is the same instance as {@code head.hat}, so:
- * <ul>
- *   <li>visibility flags set on {@code head.hat} by the mod (typically
- *       {@code visible = false}) propagate -- the standard outer hat cube stays
- *       hidden in both lookup paths;</li>
- *   <li>during EF's recursive bake, walking {@code head} visits its child
- *       {@code hat} AND the standalone partition created from
- *       {@code humanoidModel.hat} -- but since hat.visible is false in the
- *       models we bake, no cubes are emitted from either path. No double-draw.</li>
- * </ul>
+ * <p>This wrapper adds an empty {@code hat} at root level so
+ * {@code new HumanoidModel<>(wrappedRoot)} doesn't blow up looking for it. The real
+ * one stays under {@code head}, which EF bakes with its children: exposing it at root
+ * level too would bake it twice, and a glowing layer would then be twice as bright there.
  */
 final class IllagerRootWrapper {
     private IllagerRootWrapper() {}
@@ -40,16 +32,13 @@ final class IllagerRootWrapper {
      *                     {@code left_arm}, {@code right_leg}, {@code left_leg}, with {@code hat}
      *                     hosted as a child of {@code head}.
      * @return a freshly minted {@link ModelPart} root with the seven standard biped children
-     *         (including {@code hat} promoted from {@code head}). The standalone {@code arms}
+     *         (with an empty {@code hat}). The standalone {@code arms}
      *         part used only for the illager CROSSED pose is dropped -- EF never enters that pose.
      */
-    static ModelPart promoteHat(ModelPart originalRoot) {
-        ModelPart head = originalRoot.getChild("head");
-        ModelPart hat = head.getChild("hat");
-
+    static ModelPart withRootHat(ModelPart originalRoot) {
         Map<String, ModelPart> children = new LinkedHashMap<>();
-        children.put("head", head);
-        children.put("hat", hat);
+        children.put("head", originalRoot.getChild("head"));
+        children.put("hat", new ModelPart(ImmutableList.of(), Map.of()));
         children.put("body", originalRoot.getChild("body"));
         children.put("right_arm", originalRoot.getChild("right_arm"));
         children.put("left_arm", originalRoot.getChild("left_arm"));

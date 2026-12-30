@@ -117,6 +117,13 @@ dependencies {
     compileOnly "curse.maven:it-takes-a-pillage-continuation-${ittakesapillage_curse_project_id}:${ittakesapillage_curse_file_id}"
     localRuntime "curse.maven:it-takes-a-pillage-continuation-${ittakesapillage_curse_project_id}:${ittakesapillage_curse_file_id}"
 
+    // Iron's Spells 'n Spellbooks — optional compat target. Same gating as the others.
+    // Pulls GeckoLib too: the raised zombie / skeleton implement its GeoAnimatable.
+    // Modrinth: https://modrinth.com/mod/irons-spells-n-spellbooks
+    //           https://modrinth.com/mod/geckolib
+    compileOnly "maven.modrinth:irons-spells-n-spellbooks:${irons_spellbooks_modrinth_version}"
+    compileOnly "maven.modrinth:geckolib:${geckolib_modrinth_version}"
+
     // Quark — optional compat target. Same gating as the others.
     // Pulls Zeta too, since Quark code we import (Forgotten entity, ForgottenModule,
     // ForgottenClothingLayer, etc.) references Zeta types transitively.

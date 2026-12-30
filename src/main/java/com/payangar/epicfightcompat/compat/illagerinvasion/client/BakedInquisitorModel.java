@@ -27,7 +27,7 @@ public class BakedInquisitorModel extends HumanoidModel<Inquisitor> {
     private final ModelPart rightShoulderpad;
 
     public BakedInquisitorModel(ModelPart root) {
-        super(IllagerRootWrapper.promoteHat(root));
+        super(IllagerRootWrapper.withRootHat(root));
         this.leftShoulderpad = root.getChild("left_shoulderpad");
         this.rightShoulderpad = root.getChild("right_shoulderpad");
     }
