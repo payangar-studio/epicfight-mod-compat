@@ -91,6 +91,10 @@ Conséquences pratiques :
 - On scope chaque regex au namespace du mod cible (ex : `simplyswords:[^_]+_cutlass`) pour éviter les cross-mod accidents.
 - Le pattern `[^_]+_<type>` matche `<material>_<type>` exactement (un seul segment matériau sans underscore) ; il ne capture pas les uniques composites comme `magiscythe` (pas de séparateur) — ces uniques restent à mapper par JSON explicite.
 
+**EF n'applique pas les regex sur les clients d'un serveur dédié** (bug d'EF 21.18 : `ItemKeywordReloadListener#handleClientBoundSyncPacket` attend le mauvais type de paquet). `KeywordWeaponSync` y remédie : le serveur envoie ces armes une par une, comme des JSON explicites. Un test en solo ne voit pas ce genre d'écart, comparer client et serveur dédié.
+
+Quand un addon fournit ses propres JSON pour les mêmes items (addon rapière et Iron's Spells), l'ordre de chargement ne suffit pas à lui céder la place : il est figé dans chaque monde. Mettre nos JSON dans un datapack intégré (`resources/packs/`), enregistré par `registerDataPacks` seulement si l'addon est absent.
+
 Exception au principe "un sous-package par mod cible" : ces fichiers `item_keyword` sont **cross-cutting** (regexes de plusieurs mods cibles concaténées par EF weapon type). On les héberge sous `data/epicfight/capabilities/weapons/item_keyword/` à la racine des resources, séparés des sous-arbres `data/<targetmodid>/` qui restent dédiés aux JSONs explicites du mod cible.
 
 ### API Java alternative (cas avancés)
@@ -105,6 +109,7 @@ com.payangar.epicfightcompat
 ├─ compat
 │  ├─ CompatModule                        # Interface contrat d'un module par mod
 │  ├─ CompatRegistry                      # Liste les modules + active selon ModList
+│  ├─ KeywordWeaponSync                   # Envoie aux clients les armes trouvées par regex
 │  ├─ EpicFightAttributeHelper            # Réplique common/humanoid d'EF
 │  └─ <targetmodid>
 │     └─ <TargetMod>Module                # Implémentation par mod cible
@@ -121,7 +126,7 @@ com.payangar.epicfightcompat
 
 1. **Un sous-package par mod cible.** Pas de logique partagée enfouie dans un dieu-objet.
 2. **Activation conditionnelle.** Chaque module déclare son `requiredModId()`. Le registry n'appelle un module que si `ModList.get().isLoaded(modId)`.
-3. **Échec silencieux non-bloquant.** Si un module crashe, on log l'erreur et on continue les autres modules — la compat d'un mod ne doit pas casser celle des autres.
+3. **Échec silencieux non-bloquant.** Si un module crashe (`LinkageError` comprise, quand le mod cible a changé), on log l'erreur et on continue les autres modules — la compat d'un mod ne doit pas casser celle des autres.
 4. **Pas de mixin gratuit.** On s'appuie sur les hooks officiels d'Epic Fight (datapack + `EntityAttributeModificationEvent` + éventuellement `EpicFightEventHooks.Registry.ENTITY_PATCH`). Pas de mixin tant que ces hooks suffisent.
 5. **Dépendances optional.** Dans `neoforge.mods.toml`, tout mod cible est déclaré `type = "optional"` avec `ordering = "AFTER"`. Seul `epicfight` est `required`.
 

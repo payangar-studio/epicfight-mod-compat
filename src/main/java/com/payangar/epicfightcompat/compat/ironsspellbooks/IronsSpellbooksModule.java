@@ -1,14 +1,22 @@
 package com.payangar.epicfightcompat.compat.ironsspellbooks;
 
+import com.payangar.epicfightcompat.EpicFightCompat;
 import com.payangar.epicfightcompat.compat.CompatModule;
 import com.payangar.epicfightcompat.compat.EpicFightAttributeHelper;
 import com.payangar.epicfightcompat.compat.ironsspellbooks.patch.SummonedSkeletonPatch;
 import com.payangar.epicfightcompat.compat.ironsspellbooks.patch.SummonedVexPatch;
 import com.payangar.epicfightcompat.compat.ironsspellbooks.patch.SummonedZombiePatch;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.repository.Pack;
+import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.world.entity.monster.Vex;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.event.AddPackFindersEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
 import yesman.epicfight.api.client.event.types.registry.RegisterPatchedRenderersEvent;
 import yesman.epicfight.api.client.model.Meshes;
@@ -24,10 +32,26 @@ import yesman.epicfight.gameasset.Armatures;
  */
 public final class IronsSpellbooksModule implements CompatModule {
     private static final String MOD_ID = "irons_spellbooks";
+    private static final String RAPIER_ADDON_ID = "refm";
 
     @Override
     public String requiredModId() {
         return MOD_ID;
+    }
+
+    /**
+     * The rapier addon has files at the same paths, with a real rapier moveset. Between
+     * two packs the last one wins, in an order each world saves, so ours stays out.
+     */
+    @Override
+    public void registerDataPacks(AddPackFindersEvent event) {
+        if (ModList.get().isLoaded(RAPIER_ADDON_ID)) {
+            return;
+        }
+        event.addPackFinders(
+                ResourceLocation.fromNamespaceAndPath(EpicFightCompat.MOD_ID, "packs/irons_spellbooks_rapiers"),
+                PackType.SERVER_DATA, Component.literal("Epic Fight Compat: Iron's Spells rapiers"),
+                PackSource.BUILT_IN, true, Pack.Position.BOTTOM);
     }
 
     @Override

@@ -54,7 +54,7 @@ public final class CompatRegistry {
             }
             try {
                 action.accept(module);
-            } catch (Exception e) {
+            } catch (Exception | LinkageError e) {
                 EpicFightCompat.LOGGER.error("Compat module '{}' failed", module.requiredModId(), e);
             }
         }
