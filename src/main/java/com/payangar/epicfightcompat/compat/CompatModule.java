@@ -2,12 +2,15 @@ package com.payangar.epicfightcompat.compat;
 
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraftforge.event.AddPackFindersEvent;
 import net.minecraftforge.event.entity.EntityAttributeModificationEvent;
 import yesman.epicfight.api.client.forgeevent.PatchedRenderersEvent;
 import yesman.epicfight.api.forgeevent.EntityPatchRegistryEvent;
 
 public interface CompatModule {
     String requiredModId();
+
+    default void registerDataPacks(AddPackFindersEvent event) {}
 
     default void registerAttributes(EntityAttributeModificationEvent event) {}
 

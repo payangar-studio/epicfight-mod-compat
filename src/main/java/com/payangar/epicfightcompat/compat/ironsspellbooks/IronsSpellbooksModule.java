@@ -1,5 +1,6 @@
 package com.payangar.epicfightcompat.compat.ironsspellbooks;
 
+import com.payangar.epicfightcompat.EpicFightCompat;
 import com.payangar.epicfightcompat.compat.CompatModule;
 import com.payangar.epicfightcompat.compat.EpicFightAttributeHelper;
 import com.payangar.epicfightcompat.compat.EpicFightPatchHelper;
@@ -7,15 +8,24 @@ import com.payangar.epicfightcompat.compat.ironsspellbooks.patch.SummonedSkeleto
 import com.payangar.epicfightcompat.compat.ironsspellbooks.patch.SummonedVexPatch;
 import com.payangar.epicfightcompat.compat.ironsspellbooks.patch.SummonedZombiePatch;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.repository.Pack;
+import net.minecraft.server.packs.repository.PackSource;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraftforge.event.AddPackFindersEvent;
 import net.minecraftforge.event.entity.EntityAttributeModificationEvent;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.resource.PathPackResources;
 import yesman.epicfight.api.client.forgeevent.PatchedRenderersEvent;
 import yesman.epicfight.api.client.model.Meshes;
 import yesman.epicfight.api.forgeevent.EntityPatchRegistryEvent;
 import yesman.epicfight.client.renderer.patched.entity.PHumanoidRenderer;
 import yesman.epicfight.client.renderer.patched.entity.PVexRenderer;
 import yesman.epicfight.gameasset.Armatures;
+
+import java.nio.file.Path;
 
 /**
  * Covers the summons that are plain vanilla mobs once summoned: zombie, skeleton
@@ -24,10 +34,28 @@ import yesman.epicfight.gameasset.Armatures;
  */
 public final class IronsSpellbooksModule implements CompatModule {
     private static final String MOD_ID = "irons_spellbooks";
+    private static final String RAPIER_ADDON_ID = "refm";
+    private static final String RAPIER_PACK = "irons_spellbooks_rapiers";
 
     @Override
     public String requiredModId() {
         return MOD_ID;
+    }
+
+    /**
+     * The rapier addon has files at the same paths, with a real rapier moveset. Between
+     * two packs the last one wins, in an order each world saves, so ours stays out.
+     */
+    @Override
+    public void registerDataPacks(AddPackFindersEvent event) {
+        if (event.getPackType() != PackType.SERVER_DATA || ModList.get().isLoaded(RAPIER_ADDON_ID)) {
+            return;
+        }
+        Path root = ModList.get().getModFileById(EpicFightCompat.MOD_ID).getFile().findResource("packs", RAPIER_PACK);
+        Pack pack = Pack.readMetaAndCreate(EpicFightCompat.MOD_ID + ":" + RAPIER_PACK,
+                Component.literal("Epic Fight Compat: Iron's Spells rapiers"), true,
+                id -> new PathPackResources(id, true, root), PackType.SERVER_DATA, Pack.Position.BOTTOM, PackSource.BUILT_IN);
+        event.addRepositorySource(packs -> packs.accept(pack));
     }
 
     @Override

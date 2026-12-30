@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.payangar.epicfightcompat.compat.CompatModule;
 import com.payangar.epicfightcompat.compat.CompatRegistry;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.AddPackFindersEvent;
 import net.minecraftforge.event.entity.EntityAttributeModificationEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
@@ -25,6 +26,7 @@ public class EpicFightCompat {
 
         IEventBus modEventBus = context.getModEventBus();
 
+        modEventBus.addListener(this::onAddPackFinders);
         modEventBus.addListener(this::onAttributeModification);
         modEventBus.addListener(this::onCommonSetup);
         modEventBus.addListener(this::onEntityPatchRegistry);
@@ -33,6 +35,10 @@ public class EpicFightCompat {
             modEventBus.addListener(this::onClientSetup);
             modEventBus.addListener(this::onClientAddPatchedEntity);
         }
+    }
+
+    private void onAddPackFinders(AddPackFindersEvent event) {
+        CompatRegistry.forEachActive(module -> module.registerDataPacks(event));
     }
 
     private void onAttributeModification(EntityAttributeModificationEvent event) {

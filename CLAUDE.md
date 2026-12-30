@@ -94,7 +94,9 @@ Conséquences pratiques :
 - On scope chaque regex au namespace du mod cible (ex : `simplyswords:[^_]+_cutlass`) pour éviter les cross-mod accidents.
 - Le pattern `[^_]+_<type>` matche `<material>_<type>` exactement (un seul segment matériau sans underscore) ; il ne capture pas les uniques composites comme `magiscythe` (pas de séparateur) — ces uniques restent à mapper par JSON explicite.
 
-Une regex cède toujours la place à un JSON explicite d'un autre mod, alors qu'entre deux JSON explicites du même item le dernier datapack chargé gagne, selon un ordre figé dans chaque monde. Quand un addon fournit ses propres JSON (addon rapière et Iron's Spells), passer par une regex, ou ne rien déclarer si le repli par classe suffit.
+**Les regex n'atteignent pas les clients d'un serveur dédié** (bug d'EF 20.15, `ItemKeywordReloadListener#handleClientBoundSyncPacket` attend le mauvais type de paquet) : le client garde le preset de repli, alors que les JSON explicites sont bien synchronisés. Réserver les regex aux grands catalogues.
+
+Quand un addon fournit ses propres JSON pour les mêmes items (addon rapière et Iron's Spells), l'ordre de chargement ne suffit pas à lui céder la place : il est figé dans chaque monde. Mettre nos JSON dans un datapack intégré (`resources/packs/`), enregistré par `registerDataPacks` seulement si l'addon est absent.
 
 Exception au principe "un sous-package par mod cible" : ces fichiers `item_keyword` sont **cross-cutting** (regexes de plusieurs mods cibles concaténées par EF weapon type). On les héberge sous `data/epicfight/capabilities/weapons/item_keyword/` à la racine des resources, séparés des sous-arbres `data/<targetmodid>/` qui restent dédiés aux JSONs explicites du mod cible.
 
