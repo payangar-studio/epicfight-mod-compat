@@ -11,6 +11,6 @@ import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 public class SkeletonMinionPatch extends SkeletonPatch<Skeleton> {
     @Override
     public AttackResult attack(EpicFightDamageSource damageSource, Entity target, InteractionHand hand) {
-        return SummonHits.credit(this, damageSource, target, () -> super.attack(damageSource, target, hand));
+        return SummonHits.credit(this, target, () -> super.attack(damageSource, target, hand));
     }
 }
