@@ -15,10 +15,9 @@ import yesman.epicfight.world.capabilities.entitypatch.mob.SkeletonPatch;
 /**
  * Surrendered is a {@link net.minecraft.world.entity.monster.Skeleton} subclass that
  * the mod renderer draws at 0.85x scale with a -0.35 Y render offset, giving it a
- * smaller, hunched silhouette compared to a vanilla skeleton. EF normally
- * inherits its scale from the patch's armature without consulting the vanilla
- * renderer's {@code scale()} / {@code getRenderOffset()} hooks, so we re-apply the
- * same transforms in {@link #mulPoseStack} after the standard biped setup.
+ * smaller, hunched silhouette compared to a vanilla skeleton. The offset is already
+ * applied when EF takes over the rendering, but EF does not consult the vanilla
+ * {@code scale()} hook, so the scale is re-applied in {@link #mulPoseStack}.
  *
  * <p>Both the idle and "charging" textures are provided by the mod's
  * {@code getTextureLocation}, so EF picks the right one automatically through its
@@ -35,7 +34,6 @@ public class PSurrenderedRenderer extends PHumanoidRenderer<Surrendered, Skeleto
     public void mulPoseStack(PoseStack poseStack, Armature armature, Surrendered entity,
                               SkeletonPatch<Surrendered> entitypatch, float partialTicks) {
         super.mulPoseStack(poseStack, armature, entity, entitypatch, partialTicks);
-        poseStack.translate(0.0F, -0.35F, 0.0F);
         poseStack.scale(0.85F, 0.85F, 0.85F);
     }
 }

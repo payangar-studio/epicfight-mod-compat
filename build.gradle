@@ -104,8 +104,8 @@ dependencies {
     modRuntimeOnly "maven.modrinth:resourceful-lib:${resourcefullib_maven_version}"
 
     // Bygone Nether — optional compat target. Same gating as the others.
+    // Not in the dev runs, see below.
     modCompileOnly "maven.modrinth:bygone-nether:${bygonenether_maven_version}"
-    modRuntimeOnly "maven.modrinth:bygone-nether:${bygonenether_maven_version}"
 
     // Illager Invasion — optional compat target. Same gating as the others.
     modCompileOnly "maven.modrinth:illager-invasion:${illagerinvasion_maven_version}"
@@ -114,8 +114,8 @@ dependencies {
     modRuntimeOnly "maven.modrinth:puzzles-lib:${puzzleslib_maven_version}"
 
     // It Takes a Pillage — optional compat target. Same gating as the others.
+    // Not in the dev runs, see below.
     modCompileOnly "maven.modrinth:it-takes-a-pillage:${ittakesapillage_maven_version}"
-    modRuntimeOnly "maven.modrinth:it-takes-a-pillage:${ittakesapillage_maven_version}"
 
     // Quark — optional compat target. Pulls Zeta too, since the Quark code we
     // import (Forgotten entity, ForgottenModule, ForgottenClothingLayer, etc.)
@@ -125,14 +125,23 @@ dependencies {
     modRuntimeOnly "maven.modrinth:quark:${quark_maven_version}"
     modRuntimeOnly "maven.modrinth:zeta:${zeta_maven_version}"
 
+    // Iron's Spells 'n Spellbooks — optional compat target. Same gating as the others.
+    // Pulls GeckoLib too: the raised zombie / skeleton implement its GeoAnimatable.
+    modCompileOnly "maven.modrinth:irons-spells-n-spellbooks:${irons_spellbooks_maven_version}"
+    modCompileOnly "maven.modrinth:geckolib:${geckolib_maven_version}"
+    modRuntimeOnly "maven.modrinth:irons-spells-n-spellbooks:${irons_spellbooks_maven_version}"
+
     // Datapack-only compat targets: nothing to compile against, but they are
     // installed in the dev runs so the weapon mappings can be exercised in game.
-    modRuntimeOnly "maven.modrinth:simply-swords:${simplyswords_maven_version}"
-    modRuntimeOnly "maven.modrinth:simplymore:${simplymore_maven_version}"
-    modRuntimeOnly "maven.modrinth:irons-spells-n-spellbooks:${irons_spellbooks_maven_version}"
     modRuntimeOnly "maven.modrinth:irons-lib:${ironslib_maven_version}"
     modRuntimeOnly "maven.modrinth:playeranimator:${playeranimator_maven_version}"
     modRuntimeOnly "maven.modrinth:curios:${curios_maven_version}"
+    // Bygone Nether 1.4, It Takes a Pillage 1.1, Simply Swords 1.70 and Simply More
+    // 1.1.4 are deliberately NOT installed in the dev runs: their mixins name their
+    // targets in SRG without a refmap, so they fail to apply on a dev runtime. Test
+    // them on a production Forge, where Simply Swords also needs Fzzy Config, Kotlin
+    // for Forge and Simply Tooltips.
+    //
     // Mowzie's Mobs is deliberately NOT installed in the dev runs: Epic Fight's
     // ClientConfig#onLoad walks every registered item, which calls
     // ItemWroughtHelm#canBeDepleted, which reads a Forge config value before the

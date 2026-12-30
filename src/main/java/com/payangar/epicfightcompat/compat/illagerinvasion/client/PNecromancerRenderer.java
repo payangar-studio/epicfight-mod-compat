@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import yesman.epicfight.api.client.model.Meshes;
 import yesman.epicfight.api.utils.math.OpenMatrix4f;
@@ -24,11 +25,14 @@ import yesman.epicfight.world.capabilities.entitypatch.mob.EvokerPatch;
  * the EF mesh's head will simply sample empty pixels there and the hat geometry
  * stays invisible regardless.
  *
- * <p>The shield swirl is forwarded to {@link NecromancerShieldPatchedLayer} which
+ * <p>The shield swirl is forwarded to {@link ShieldPatchedLayer} which
  * redraws the EF mesh with {@code RenderType.energySwirl} at the same UV offset
  * function the mod uses.
  */
 public class PNecromancerRenderer extends PIllagerRenderer<Necromancer, EvokerPatch<Necromancer>> {
+    private static final ResourceLocation SHIELD_TEXTURE =
+            ResourceLocation.fromNamespaceAndPath("illagerinvasion", "textures/entity/necromancer_armor1.png");
+
     public PNecromancerRenderer(EntityRendererProvider.Context context, EntityType<?> entityType) {
         super(context, entityType);
         this.addPatchedLayerAlways(ItemInHandLayer.class, new PatchedItemInHandLayer<Necromancer, EvokerPatch<Necromancer>, IllagerModel<Necromancer>>() {
@@ -42,6 +46,6 @@ public class PNecromancerRenderer extends PIllagerRenderer<Necromancer, EvokerPa
                 }
             }
         });
-        this.addPatchedLayer(NecromancerShieldLayer.class, new NecromancerShieldPatchedLayer(Meshes.ILLAGER));
+        this.addPatchedLayer(NecromancerShieldLayer.class, new ShieldPatchedLayer<>(SHIELD_TEXTURE, 0.2F, Meshes.ILLAGER));
     }
 }

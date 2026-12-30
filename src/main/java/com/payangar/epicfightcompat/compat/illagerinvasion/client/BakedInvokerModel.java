@@ -16,6 +16,6 @@ import net.minecraft.client.model.geom.ModelPart;
  */
 public class BakedInvokerModel extends HumanoidModel<Invoker> {
     public BakedInvokerModel(ModelPart root) {
-        super(IllagerRootWrapper.promoteHat(root));
+        super(IllagerRootWrapper.withRootHat(root));
     }
 }

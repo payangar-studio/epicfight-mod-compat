@@ -1,5 +1,6 @@
 package com.payangar.epicfightcompat.compat.illagerinvasion.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.payangar.epicfightcompat.compat.client.BakedMeshAccessor;
 import fuzs.illagerinvasion.client.init.ClientModRegistry;
 import fuzs.illagerinvasion.client.model.ArmoredIllagerEntityModel;
@@ -13,6 +14,7 @@ import net.minecraft.world.entity.EntityType;
 import yesman.epicfight.api.asset.AssetAccessor;
 import yesman.epicfight.api.client.model.SkinnedMesh;
 import yesman.epicfight.api.client.model.transformer.HumanoidModelBaker;
+import yesman.epicfight.api.model.Armature;
 import yesman.epicfight.client.renderer.patched.entity.PatchedLivingEntityRenderer;
 import yesman.epicfight.client.renderer.patched.layer.PatchedHeadLayer;
 import yesman.epicfight.client.renderer.patched.layer.PatchedItemInHandLayer;
@@ -29,14 +31,13 @@ import yesman.epicfight.world.capabilities.entitypatch.mob.VindicatorPatch;
  *       Javadoc for the joint-binding caveat.</li>
  * </ul>
  *
- * <p>Note on hitbox: the Inquisitor's entity bounding box is {@code 0.5 x 2.48}
- * (taller than the standard {@code 1.92}), but the model itself uses standard
- * biped cube dimensions. EF renders at the model size, so the patched silhouette
- * matches the body height and merely sits inside the larger collision box --
- * the same situation as in vanilla.
+ * <p>The mod renderer draws the Inquisitor at 1.1x scale. EF does not consult the
+ * vanilla {@code scale()} hook, so it is re-applied in {@link #mulPoseStack}.
  */
 public class PInquisitorRenderer extends PatchedLivingEntityRenderer<Inquisitor, VindicatorPatch<Inquisitor>,
         ArmoredIllagerEntityModel<Inquisitor>, MobRenderer<Inquisitor, ArmoredIllagerEntityModel<Inquisitor>>, SkinnedMesh> {
+
+    private static final float INQUISITOR_SCALE = 1.1F;
 
     private final AssetAccessor<SkinnedMesh> mesh;
 
@@ -51,6 +52,13 @@ public class PInquisitorRenderer extends PatchedLivingEntityRenderer<Inquisitor,
 
         this.addPatchedLayer(ItemInHandLayer.class, new PatchedItemInHandLayer<>());
         this.addPatchedLayer(CustomHeadLayer.class, new PatchedHeadLayer<>());
+    }
+
+    @Override
+    public void mulPoseStack(PoseStack poseStack, Armature armature, Inquisitor entity,
+                              VindicatorPatch<Inquisitor> entitypatch, float partialTicks) {
+        super.mulPoseStack(poseStack, armature, entity, entitypatch, partialTicks);
+        poseStack.scale(INQUISITOR_SCALE, INQUISITOR_SCALE, INQUISITOR_SCALE);
     }
 
     @Override
