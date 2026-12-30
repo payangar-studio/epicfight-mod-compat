@@ -123,7 +123,7 @@ com.payangar.epicfightcompat
 
 1. **Un sous-package par mod cible.** Pas de logique partagée enfouie dans un dieu-objet.
 2. **Activation conditionnelle.** Chaque module déclare son `requiredModId()`. Le registry n'appelle un module que si `ModList.get().isLoaded(modId)`.
-3. **Échec silencieux non-bloquant.** Si un module crashe, on log l'erreur et on continue les autres modules — la compat d'un mod ne doit pas casser celle des autres.
+3. **Échec silencieux non-bloquant.** Si un module crashe (`LinkageError` comprise, quand le mod cible a changé), on log l'erreur et on continue les autres modules — la compat d'un mod ne doit pas casser celle des autres.
 4. **Pas de mixin gratuit.** On s'appuie sur les hooks officiels d'Epic Fight (datapack + `EntityAttributeModificationEvent` + éventuellement `EpicFightEventHooks.Registry.ENTITY_PATCH`). Pas de mixin tant que ces hooks suffisent.
 5. **Dépendances optional.** Dans `neoforge.mods.toml`, tout mod cible est déclaré `type = "optional"` avec `ordering = "AFTER"`. Seul `epicfight` est `required`.
 
