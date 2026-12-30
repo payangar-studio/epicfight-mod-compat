@@ -36,10 +36,8 @@ import yesman.epicfight.world.capabilities.entitypatch.MobPatch;
  * sticking unconditionally to the hand. The spyglass path is dropped because
  * EF's biped idle never reaches the head-aim pose anyway.
  *
- * <p>The parrot-on-shoulder layer is intentionally not patched in this first
- * pass -- it depends on a separate {@code ParrotOnShoulderLayer} model that
- * would need its own bake path. The parrot still spawns and behaves normally;
- * it just doesn't appear on the Plunderer's EF mesh.
+ * <p>The parrot-on-shoulder layer needs no patch: EF draws the vanilla layers
+ * nobody claimed, and the parrot sits well enough on the patched shoulder.
  */
 public class PPlundererRenderer extends PatchedLivingEntityRenderer<PlundererEntity, MobPatch<PlundererEntity>,
         IllagerModel<PlundererEntity>, IllagerRenderer<PlundererEntity>, SkinnedMesh> {
