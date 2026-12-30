@@ -3,6 +3,7 @@ package com.payangar.epicfightcompat.compat.ironsspellbooks;
 import com.payangar.epicfightcompat.compat.CompatModule;
 import com.payangar.epicfightcompat.compat.EpicFightAttributeHelper;
 import com.payangar.epicfightcompat.compat.ironsspellbooks.patch.SummonedSkeletonPatch;
+import com.payangar.epicfightcompat.compat.ironsspellbooks.patch.SummonedVexPatch;
 import com.payangar.epicfightcompat.compat.ironsspellbooks.patch.SummonedZombiePatch;
 import io.redspace.ironsspellbooks.registries.EntityRegistry;
 import net.minecraft.world.entity.monster.Vex;
@@ -15,7 +16,6 @@ import yesman.epicfight.api.event.types.registry.EntityPatchRegistryEvent;
 import yesman.epicfight.client.renderer.patched.entity.PHumanoidRenderer;
 import yesman.epicfight.client.renderer.patched.entity.PVexRenderer;
 import yesman.epicfight.gameasset.Armatures;
-import yesman.epicfight.world.capabilities.entitypatch.mob.VexPatch;
 
 /**
  * Covers the summons that are plain vanilla mobs once summoned: zombie, skeleton
@@ -43,7 +43,7 @@ public final class IronsSpellbooksModule implements CompatModule {
         event.registerEntityPatch(EntityRegistry.SUMMONED_ZOMBIE.get(), SummonedZombiePatch::new);
         event.registerEntityPatch(EntityRegistry.SUMMONED_SKELETON.get(), SummonedSkeletonPatch::new);
         // VexPatch is bound to the vanilla Vex, which the typed registration rejects.
-        event.getTypeEntry().put(EntityRegistry.SUMMONED_VEX.get(), entity -> new VexPatch((Vex) entity));
+        event.getTypeEntry().put(EntityRegistry.SUMMONED_VEX.get(), entity -> new SummonedVexPatch((Vex) entity));
     }
 
     @Override

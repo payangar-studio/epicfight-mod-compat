@@ -52,7 +52,7 @@ Inutile pour le cas standard "même chose qu'un zombie vanilla mais avec une aut
 - **Preset datapack et renderer custom s'excluent** : le preset réenregistre le renderer vanilla et écrase le nôtre. Dès qu'une entité a son propre renderer patché, tout passe par Java (patch, armature, renderer).
 - **Couches vanilla non déclarées** : EF les dessine lui-même (`SyncedModelLayer`). Si le modèle du mob est un `HumanoidModel`, elles suivent l'animation, armure comprise : ne rien déclarer. Sinon (illagers), elles gardent la pose vanilla : acceptable pour un objet posé sur le mob (perroquet), faux pour une couche qui redessine le corps (dorures, bouclier), qu'il faut déclarer avec `addPatchedLayer`.
 - **Échelle et décalage** : EF ignore le `scale()` du renderer vanilla, à réappliquer dans `mulPoseStack`. Le `getRenderOffset()`, lui, est déjà appliqué quand EF prend la main.
-- **Attaques de zone** : un mob vanilla ne touche que sa cible, une attaque EF touche tout ce qu'elle balaie. Pour un mob invoqué, vérifier en jeu que le mod épargne lui-même l'invocateur (c'est le cas d'Iron's Spells et de Simply Swords).
+- **Mobs invoqués** : une attaque EF balaie une zone et s'arrête à un nombre limité de cibles touchées. Si le mod attribue les dégâts à l'invocateur, EF croit que le mob a raté et ne s'arrête jamais : passer par `SummonHits` dans `attack()`. Vérifier aussi en jeu que le mod épargne l'invocateur (c'est le cas d'Iron's Spells et de Simply Swords).
 - **Renderer GeckoLib** : un renderer patché ne peut pas l'utiliser. Si une entité y passe le temps d'une animation, `overrideRender()` doit renvoyer `false` pendant ce temps.
 
 ## Comment Epic Fight expose la compat armes (faits vérifiés)
