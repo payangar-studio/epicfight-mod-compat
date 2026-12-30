@@ -1,11 +1,15 @@
 package com.payangar.epicfightcompat.compat;
 
+import com.payangar.epicfightcompat.EpicFightCompat;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.entity.PartEntity;
+import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 import yesman.epicfight.api.utils.AttackResult;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
-import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 
 import java.util.function.Supplier;
 
@@ -16,19 +20,30 @@ import java.util.function.Supplier;
  * hurt everything in reach. This reads the hit from the health the target lost, or
  * from its shield.
  */
+@EventBusSubscriber(modid = EpicFightCompat.MOD_ID)
 public final class SummonHits {
+    /** Whose shield last stopped a hit. Hits only happen on the server thread. */
+    private static LivingEntity lastBlocker;
+
     private SummonHits() {}
 
-    public static AttackResult credit(LivingEntityPatch<?> summon, EpicFightDamageSource damageSource, Entity target,
-                                      Supplier<AttackResult> attack) {
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onShieldBlock(LivingShieldBlockEvent event) {
+        if (event.getBlocked()) {
+            lastBlocker = event.getEntity();
+        }
+    }
+
+    public static AttackResult credit(LivingEntityPatch<?> summon, Entity target, Supplier<AttackResult> attack) {
         LivingEntity victim = victim(target);
         if (victim == null) {
             return attack.get();
         }
-        // Read before the hit, which can disable the shield.
-        boolean shielded = victim.isDamageSourceBlocked(damageSource);
         float before = health(victim);
+        lastBlocker = null;
         AttackResult result = attack.get();
+        boolean shielded = lastBlocker == victim;
+        lastBlocker = null;
         float lost = before - health(victim);
         if (result.resultType.shouldCount() || (lost <= 0.0F && !shielded)) {
             return result;

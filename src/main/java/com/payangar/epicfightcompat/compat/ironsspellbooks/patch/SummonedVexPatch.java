@@ -6,7 +6,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.monster.Vex;
-import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.utils.AttackResult;
 import yesman.epicfight.world.capabilities.entitypatch.mob.VexPatch;
 import yesman.epicfight.world.damagesource.EpicFightDamageSource;
@@ -39,7 +38,7 @@ public class SummonedVexPatch extends VexPatch {
 
     @Override
     public AttackResult attack(EpicFightDamageSource damageSource, Entity target, InteractionHand hand) {
-        return SummonHits.credit(this, damageSource, target, () -> super.attack(damageSource, target, hand));
+        return SummonHits.credit(this, target, () -> super.attack(damageSource, target, hand));
     }
 
     /**
@@ -62,8 +61,8 @@ public class SummonedVexPatch extends VexPatch {
         public void tick() {
             LivingEntity target = SummonedVexPatch.this.original.getTarget();
             if (target != null) {
-                Vec3 eyes = target.getEyePosition();
-                SummonedVexPatch.this.original.getMoveControl().setWantedPosition(eyes.x, eyes.y, eyes.z, 1.0);
+                // The feet, from where the range is measured: the eyes of a giant are out of it.
+                SummonedVexPatch.this.original.getMoveControl().setWantedPosition(target.getX(), target.getY(), target.getZ(), 1.0);
             }
         }
     }
