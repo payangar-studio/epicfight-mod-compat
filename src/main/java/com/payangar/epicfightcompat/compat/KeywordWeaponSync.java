@@ -4,21 +4,29 @@ import com.payangar.epicfightcompat.EpicFightCompat;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.minecraft.util.profiling.InactiveProfiler;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import yesman.epicfight.api.data.reloader.ItemCapabilityReloadListener;
 import yesman.epicfight.network.EpicFightNetworkManager;
 import yesman.epicfight.network.server.SPDatapackSync;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.item.ItemKeywordReloadListener;
 import yesman.epicfight.world.capabilities.item.WeaponTypeReloadListener;
 
-import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -31,44 +39,63 @@ import java.util.stream.Stream;
  */
 @EventBusSubscriber(modid = EpicFightCompat.MOD_ID)
 public final class KeywordWeaponSync {
-    private static List<CompoundTag> weapons = List.of();
+    /** What the server found by name, as the data of an explicit file. */
+    private static final Map<Item, CompoundTag> WEAPONS = new HashMap<>();
+    /** Epic Fight keeps the type of these items through a reload, whatever the patterns become. */
+    private static Set<Item> settled = Set.of();
 
     private KeywordWeaponSync() {}
 
-    // Last, so that Epic Fight has loaded its own data.
+    // Before Epic Fight loads its own data.
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void beforeEpicFight(AddReloadListenerEvent event) {
+        event.addListener((ResourceManagerReloadListener) manager -> settled = BuiltInRegistries.ITEM.stream()
+                .filter(item -> new ItemStack(item).getCapability(EpicFightCapabilities.CAPABILITY_ITEM) != null)
+                .collect(Collectors.toSet()));
+    }
+
+    // Once it has.
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onAddReloadListeners(AddReloadListenerEvent event) {
-        event.addListener((ResourceManagerReloadListener) manager -> weapons = findWeapons());
+    public static void afterEpicFight(AddReloadListenerEvent event) {
+        event.addListener((ResourceManagerReloadListener) manager -> findWeapons());
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDatapackSync(OnDatapackSyncEvent event) {
         SPDatapackSync packet = new SPDatapackSync(SPDatapackSync.PacketType.WEAPON);
-        weapons.forEach(packet::addTag);
+        WEAPONS.values().forEach(packet::addTag);
         event.getRelevantPlayers()
                 .filter(player -> !player.server.isSingleplayerOwner(player.getGameProfile()))
                 .forEach(player -> EpicFightNetworkManager.sendToPlayer(packet, player));
     }
 
-    private static List<CompoundTag> findWeapons() {
+    private static void findWeapons() {
         Set<Integer> explicit = Stream.concat(
                 ItemCapabilityReloadListener.getWeaponDataStream(),
                 ItemCapabilityReloadListener.getArmorDataStream()
         ).map(tag -> tag.getInt("id")).collect(Collectors.toSet());
 
-        return BuiltInRegistries.ITEM.stream()
-                .filter(item -> !(item instanceof BlockItem) && !explicit.contains(Item.getId(item)))
-                .flatMap(KeywordWeaponSync::describe)
-                .toList();
+        for (Item item : BuiltInRegistries.ITEM) {
+            if (explicit.contains(Item.getId(item))) {
+                WEAPONS.remove(item);
+            } else if (!settled.contains(item)) {
+                WEAPONS.remove(item);
+                findType(item).ifPresent(type -> WEAPONS.put(item, toTag(item, type)));
+            }
+        }
     }
 
     /** Same choice as Epic Fight: the first type with a matching pattern. */
-    private static Stream<CompoundTag> describe(Item item) {
+    private static Optional<ResourceLocation> findType(Item item) {
+        if (item instanceof BlockItem) {
+            return Optional.empty();
+        }
         String name = BuiltInRegistries.ITEM.getKey(item).toString();
         return ItemKeywordReloadListener.getRegexes().entrySet().stream()
-                .filter(entry -> entry.getValue().matchesAny(name) && WeaponTypeReloadListener.get(entry.getKey()) != null)
-                .limit(1)
-                .map(entry -> toTag(item, entry.getKey()));
+                .filter(entry -> entry.getValue().matchesAny(name))
+                .map(Map.Entry::getKey)
+                .filter(type -> WeaponTypeReloadListener.get(type) != null)
+                .findFirst();
     }
 
     private static CompoundTag toTag(Item item, ResourceLocation type) {
@@ -76,5 +103,28 @@ public final class KeywordWeaponSync {
         tag.putInt("id", Item.getId(item));
         tag.putString("type", type.toString());
         return tag;
+    }
+
+    /**
+     * When the player leaves, Epic Fight forgets the weapons of the server but not the
+     * data they came from, and would apply it again on the next server.
+     */
+    @EventBusSubscriber(modid = EpicFightCompat.MOD_ID, value = Dist.CLIENT)
+    public static final class Client {
+        private Client() {}
+
+        @SubscribeEvent
+        public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+            if (event.getPlayer() != null) {
+                new ReceivedData().clear();
+            }
+        }
+    }
+
+    /** Reaches the private data of Epic Fight, which it empties before each load. */
+    private static final class ReceivedData extends ItemCapabilityReloadListener {
+        private void clear() {
+            this.prepare(ResourceManager.Empty.INSTANCE, InactiveProfiler.INSTANCE);
+        }
     }
 }
