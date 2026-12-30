@@ -16,7 +16,7 @@ Pour chaque mod cible, deux scopes possibles :
 
 ## Comment Epic Fight expose la compat (faits vérifiés)
 
-Source : `~/Minecraft/mods/.sources/epic-fight/` branche `1.20.1` (gradle.properties = `20.14.17`, qui correspond exactement à la release Modrinth `20.14.17-mc1.20.1-forge` ciblée au runtime).
+Source : `~/Minecraft/mods/.sources/epic-fight/` branche `1.20.1`, complétée par le jar `20.15.5-mc1.20.1-forge` publié sur Modrinth, que le build cible.
 
 > **Branche divergente.** Cette branche cible Forge 1.20.1 ; `main`/`1.21.1` cible NeoForge 1.21.1. Les deux ne doivent pas être mergées : le loader, les packages d'Epic Fight, les versions des mods cibles et une partie des mappings diffèrent. Les écarts sont recensés dans « Écarts avec la branche 1.21.1 » en fin de document.
 
@@ -48,6 +48,14 @@ Helpers à mimer (privés dans EF, dupliqués chez nous dans `EpicFightAttribute
 - Une entité ne correspond à aucun preset vanilla mais qu'on veut quand même la patcher.
 
 Inutile pour le cas standard "même chose qu'un zombie vanilla mais avec une autre texture", où le datapack suffit.
+
+### Pièges du rendu et du combat patchés
+
+- **Preset datapack et renderer custom s'excluent** : le preset réenregistre le renderer vanilla et écrase le nôtre. Dès qu'une entité a son propre renderer patché, tout passe par Java (patch, armature, renderer).
+- **Couches vanilla non déclarées** : EF les dessine lui-même depuis la 20.15 (`SyncedModelLayer`). Si le modèle du mob est un `HumanoidModel`, elles suivent l'animation, armure comprise : ne rien déclarer. Sinon (illagers), elles gardent la pose vanilla : acceptable pour un objet posé sur le mob (perroquet), faux pour une couche qui redessine le corps (dorures, bouclier), qu'il faut déclarer avec `addPatchedLayer`.
+- **Échelle et décalage** : EF ignore le `scale()` du renderer vanilla, à réappliquer dans `mulPoseStack`. Le `getRenderOffset()`, lui, est déjà appliqué quand EF prend la main.
+- **Mobs invoqués** : une attaque EF balaie une zone et s'arrête à un nombre limité de cibles touchées. Si le mod attribue les dégâts à l'invocateur, EF croit que le mob a raté et ne s'arrête jamais : passer par `SummonHits` dans `attack()`. Vérifier aussi en jeu que le mod épargne l'invocateur (c'est le cas d'Iron's Spells et de Simply Swords).
+- **Renderer GeckoLib** : un renderer patché ne peut pas l'utiliser. Si une entité y passe le temps d'une animation, `overrideRender()` doit renvoyer `false` pendant ce temps.
 
 ## Comment Epic Fight expose la compat armes (faits vérifiés)
 
@@ -117,7 +125,7 @@ com.payangar.epicfightcompat
 
 1. **Un sous-package par mod cible.** Pas de logique partagée enfouie dans un dieu-objet.
 2. **Activation conditionnelle.** Chaque module déclare son `requiredModId()`. Le registry n'appelle un module que si `ModList.get().isLoaded(modId)`.
-3. **Échec silencieux non-bloquant.** Si un module crashe, on log l'erreur et on continue les autres modules — la compat d'un mod ne doit pas casser celle des autres.
+3. **Échec silencieux non-bloquant.** Si un module crashe (`LinkageError` comprise, quand le mod cible a changé), on log l'erreur et on continue les autres modules — la compat d'un mod ne doit pas casser celle des autres.
 4. **Pas de mixin gratuit.** On s'appuie sur les hooks officiels d'Epic Fight (datapack + `EntityAttributeModificationEvent` + éventuellement `EntityPatchRegistryEvent` / `PatchedRenderersEvent.Add`). Pas de mixin tant que ces hooks suffisent.
 5. **Dépendances optional.** Dans `mods.toml`, tout mod cible est déclaré `mandatory = false` avec `ordering = "AFTER"` (Forge 1.20.1 utilise `mandatory`, pas `type`). Seul `epicfight` est `mandatory = true`.
 
@@ -177,7 +185,7 @@ Recensés pendant le portage ; à connaître avant de transposer un changement d
 | `registry.entries.EpicFightAttributes` (Holder) | `world.entity.ai.attribute.EpicFightAttributes` (`RegistryObject`, `.get()`) |
 | `registry.entries.EpicFightSounds` | `gameasset.EpicFightSounds` |
 | Constructeurs de patch `XPatch(entity)` | constructeurs **sans argument** |
-| `PartTransformer.triangluatePolygon` public | package-private → réimplémenté dans `ClayGolemMeshBaker.IndexCounter` |
+| `PartTransformer.triangluatePolygon` public | package-private → réimplémenté dans `ModelPartBaker.IndexCounter` |
 | `LivingEntityPatch#isMainhandItemValid()` | inexistant (EF teste juste une stack non vide) |
 | `RenderEngine.getInstance()` | `ClientEngine.getInstance().renderEngine` |
 
@@ -185,12 +193,11 @@ Recensés pendant le portage ; à connaître avant de transposer un changement d
 
 ### Modules
 - **ReArm** : pas de version 1.20.1 (mod 1.21.1+) → module et JSON absents de cette branche.
-- **Supplementaries** : le Plunderer n'existe pas en 1.20-3.1.43 → module absent de cette branche.
+- **Supplementaries** : le Plunderer n'existe pas en 1.20-3.1.45 → module absent de cette branche.
 - **Eternal Nether → Bygone Nether** : en 1.20.1 le mod est l'original izofar, mod ID `bygonenether`, package `com.izofar.bygonenether.*`. Le sous-package Java est `bygonenether`, le namespace datapack aussi, et les textures vivent sous d'autres chemins (`textures/entity/warped_enderman/`, `textures/entity/wither/`).
+- **Mods izofar** (Bygone Nether, It Takes a Pillage) : les champs de leur `ModEntityTypes` ont changé de type en 1.4 / 1.1. Le code recompile sans erreur, mais un jar qui les référence plante avec l'autre version → retrouver les entités par identifiant.
 - **It Takes a Pillage** : la continuation Faboslav est Fabric-only en 1.20.1 ; on cible l'original izofar (`com.izofar.takesapillage.*`, même mod ID `takesapillage`). Ses renderers n'utilisent pas de `ModelLayerLocation` custom : Archer/Legioner rebakent `ModelLayers.EVOKER` / `ModelLayers.PILLAGER`, Skirmisher et ClayGolem passent par `XModel.createBodyLayer().bakeRoot()`.
 - **Illager Invasion** : registre `fuzs.illagerinvasion.init.ModRegistry` (et non `ModEntityTypes`), accès `.get()` ; ses `RegistryReference` imposent **Puzzles Lib** sur le compile classpath.
 - **Quark** : source sur la branche `origin/1.20` (`origin/1.20.1/xplat` ne peut pas être checkout sous Windows, un fichier de resources finit par une espace).
 - **Simply More** : la 1.20.1 ajoute la famille `mimicry_<type>` reprenant les archétypes Simply Swords, absente en 1.21.1 → regexes `simplymore:` ajoutées dans les `item_keyword` correspondants.
-- **Simply Swords** : `chompolotl` et `wraithfang` n'existent pas en 1.20.1 → JSON supprimés.
-- **Iron's Spellbooks** : en 3.4.0.11, `boreal_blade`, `decrepit_scythe`, `hellrazor`, `legionnaire_flamberge` et `twilight_gale` n'existent pas encore → JSON supprimés.
 - **Bygone Nether** : pas de `cutlass` en 1.20.1 → JSON supprimé.
