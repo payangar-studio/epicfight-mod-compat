@@ -91,7 +91,7 @@ Conséquences pratiques :
 - On scope chaque regex au namespace du mod cible (ex : `simplyswords:[^_]+_cutlass`) pour éviter les cross-mod accidents.
 - Le pattern `[^_]+_<type>` matche `<material>_<type>` exactement (un seul segment matériau sans underscore) ; il ne capture pas les uniques composites comme `magiscythe` (pas de séparateur) — ces uniques restent à mapper par JSON explicite.
 
-**Les regex n'atteignent pas les clients d'un serveur dédié** (bug d'EF 21.18, `ItemKeywordReloadListener#handleClientBoundSyncPacket` attend le mauvais type de paquet) : le client garde le preset de repli, alors que les JSON explicites sont bien synchronisés. Réserver les regex aux grands catalogues.
+**EF n'applique pas les regex sur les clients d'un serveur dédié** (bug d'EF 21.18 : `ItemKeywordReloadListener#handleClientBoundSyncPacket` attend le mauvais type de paquet). `KeywordWeaponSync` y remédie : le serveur envoie ces armes une par une, comme des JSON explicites. Un test en solo ne voit pas ce genre d'écart, comparer client et serveur dédié.
 
 Quand un addon fournit ses propres JSON pour les mêmes items (addon rapière et Iron's Spells), l'ordre de chargement ne suffit pas à lui céder la place : il est figé dans chaque monde. Mettre nos JSON dans un datapack intégré (`resources/packs/`), enregistré par `registerDataPacks` seulement si l'addon est absent.
 
@@ -109,6 +109,7 @@ com.payangar.epicfightcompat
 ├─ compat
 │  ├─ CompatModule                        # Interface contrat d'un module par mod
 │  ├─ CompatRegistry                      # Liste les modules + active selon ModList
+│  ├─ KeywordWeaponSync                   # Envoie aux clients les armes trouvées par regex
 │  ├─ EpicFightAttributeHelper            # Réplique common/humanoid d'EF
 │  └─ <targetmodid>
 │     └─ <TargetMod>Module                # Implémentation par mod cible
