@@ -1,6 +1,7 @@
 {
 	"regexes": [
 		"simplyswords:[^_]+_rapier",
-		"simplymore:[^_]+_rapier"
+		"simplymore:[^_]+_rapier",
+		"irons_spellbooks:amethyst_rapier"
 	]
 }

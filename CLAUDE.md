@@ -91,6 +91,8 @@ Conséquences pratiques :
 - On scope chaque regex au namespace du mod cible (ex : `simplyswords:[^_]+_cutlass`) pour éviter les cross-mod accidents.
 - Le pattern `[^_]+_<type>` matche `<material>_<type>` exactement (un seul segment matériau sans underscore) ; il ne capture pas les uniques composites comme `magiscythe` (pas de séparateur) — ces uniques restent à mapper par JSON explicite.
 
+Une regex cède toujours la place à un JSON explicite d'un autre mod, alors qu'entre deux JSON explicites du même item le dernier datapack chargé gagne, selon un ordre figé dans chaque monde. Quand un addon fournit ses propres JSON (addon rapière et Iron's Spells), passer par une regex, ou ne rien déclarer si le repli par classe suffit.
+
 Exception au principe "un sous-package par mod cible" : ces fichiers `item_keyword` sont **cross-cutting** (regexes de plusieurs mods cibles concaténées par EF weapon type). On les héberge sous `data/epicfight/capabilities/weapons/item_keyword/` à la racine des resources, séparés des sous-arbres `data/<targetmodid>/` qui restent dédiés aux JSONs explicites du mod cible.
 
 ### API Java alternative (cas avancés)
