@@ -5,8 +5,11 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ThrownPotion;
+import net.minecraft.world.item.TieredItem;
+import net.minecraft.world.item.UseAnim;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -18,6 +21,8 @@ import yesman.epicfight.network.server.SPAnimatorControl;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.Factions;
 import yesman.epicfight.world.capabilities.entitypatch.mob.AbstractIllagerPatch;
+import yesman.epicfight.world.entity.ai.goal.AnimatedAttackGoal;
+import yesman.epicfight.world.entity.ai.goal.TargetChasingGoal;
 
 import java.util.Set;
 
@@ -29,7 +34,7 @@ import java.util.Set;
 public class ShooterIllagerPatch<T extends PathfinderMob> extends AbstractIllagerPatch<T> {
     private static final int REARM_TICKS = 20;
 
-    private int rearmIn;
+    private int unarmedTicks;
 
     public ShooterIllagerPatch(T original) {
         super(original, Factions.ILLAGER);
@@ -46,12 +51,22 @@ public class ShooterIllagerPatch<T extends PathfinderMob> extends AbstractIllage
         this.commonAggressiveRangedMobUpdateMotion(considerInaction);
     }
 
-    /** Nothing: the default also removes some ranged attacks, such as the Marauder's. */
+    /** Only what this patch adds: the default also removes some ranged attacks, such as the Marauder's. */
     @Override
-    protected void selectGoalToRemove(Set<Goal> toRemove) {}
+    protected void selectGoalToRemove(Set<Goal> toRemove) {
+        this.original.goalSelector.getAvailableGoals().stream()
+                .map(WrappedGoal::getGoal)
+                .filter(goal -> goal instanceof AnimatedAttackGoal || goal instanceof TargetChasingGoal)
+                .forEach(toRemove::add);
+    }
 
+    /** They can pick up a sword or an axe, which their own goals cannot use. */
     @Override
-    public void setAIAsInfantry(boolean holdingRangedWeapon) {}
+    public void setAIAsInfantry(boolean holdingRangedWeapon) {
+        if (this.original.getMainHandItem().getItem() instanceof TieredItem) {
+            super.setAIAsInfantry(holdingRangedWeapon);
+        }
+    }
 
     @Override
     public void setAIAsMounted(Entity ridingEntity) {}
@@ -62,10 +77,7 @@ public class ShooterIllagerPatch<T extends PathfinderMob> extends AbstractIllage
      */
     private void onShoot(Projectile projectile) {
         // Epic Fight holds the shot for as long as the item is in use, and the Marauder never lets go.
-        if (this.original.isUsingItem()) {
-            this.original.stopUsingItem();
-            this.rearmIn = REARM_TICKS;
-        }
+        this.original.stopUsingItem();
         if (projectile instanceof ThrownPotion) {
             // Only for the clients: a dedicated server crashes on aiming animations.
             this.sendToAllPlayersTrackingMe(new SPAnimatorControl(AbstractAnimatorControl.Action.PLAY,
@@ -82,7 +94,11 @@ public class ShooterIllagerPatch<T extends PathfinderMob> extends AbstractIllage
     }
 
     private void rearm() {
-        if (this.rearmIn > 0 && --this.rearmIn == 0 && this.original.isAggressive() && !this.original.isUsingItem()) {
+        // The Marauder only aims when its attack starts, not after a throw or a stagger.
+        boolean unarmed = this.original.isAggressive() && !this.original.isUsingItem() && !this.getEntityState().inaction()
+                && this.original.getMainHandItem().getUseAnimation() == UseAnim.SPEAR;
+        this.unarmedTicks = unarmed ? this.unarmedTicks + 1 : 0;
+        if (this.unarmedTicks >= REARM_TICKS) {
             this.original.startUsingItem(InteractionHand.MAIN_HAND);
         }
     }
