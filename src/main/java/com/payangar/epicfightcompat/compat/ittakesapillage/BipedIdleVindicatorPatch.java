@@ -13,7 +13,7 @@ import yesman.epicfight.world.capabilities.entitypatch.mob.VindicatorPatch;
  * {@link Animations#BIPED_IDLE} / {@link Animations#BIPED_WALK}.
  *
  * <p>Used for It Takes a Pillage illagers whose silhouette reads better with
- * arms at sides: Archer (bow-thrower's stance), Skirmisher (no native crossed
+ * arms at sides: Skirmisher (no native crossed
  * pose in its custom model -- a sudden cross would look jarring) and Legioner
  * (axe + shield wielder; the shield clips into the chest in the crossed pose).
  */

@@ -1,25 +1,42 @@
 package com.payangar.epicfightcompat.compat.illagerinvasion.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import fuzs.illagerinvasion.world.entity.monster.Marauder;
+import net.minecraft.client.model.IllagerModel;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.world.entity.EntityType;
+import yesman.epicfight.api.utils.math.OpenMatrix4f;
 import yesman.epicfight.client.renderer.patched.entity.PIllagerRenderer;
+import yesman.epicfight.client.renderer.patched.layer.PatchedItemInHandLayer;
 import yesman.epicfight.world.capabilities.entitypatch.MobPatch;
 
 /**
- * Marauder uses the vanilla {@link net.minecraft.client.model.IllagerModel} with no
- * decorative geometry — its hatchet is rendered through the standard item-in-hand
- * pipeline. The mod renderer's {@code ItemInHandLayer} is non-conditional, so we
- * inherit {@link PIllagerRenderer}'s default {@code PatchedItemInHandLayer} as-is.
- *
- * <p>The Marauder is bound to {@link yesman.epicfight.world.capabilities.entitypatch.mob.VindicatorPatch}
- * because {@code PillagerPatch} is locked to vanilla {@code Pillager}. The hatchet
- * throwing goal is preserved by vanilla AI — EF's {@code MobPatch} only strips
- * {@code MeleeAttackGoal}, {@code RangedAttackGoal}, {@code AnimatedAttackGoal} and
- * {@code TargetChasingGoal}, not the mod's custom {@code HatchetAttackGoal}.
+ * Marauder uses the vanilla {@link IllagerModel} with no decorative geometry, so
+ * only its hatchet needs care: see {@link HatchetLayer}.
  */
 public class PMarauderRenderer extends PIllagerRenderer<Marauder, MobPatch<Marauder>> {
     public PMarauderRenderer(EntityRendererProvider.Context context, EntityType<?> entityType) {
         super(context, entityType);
+        this.addPatchedLayerAlways(ItemInHandLayer.class, new HatchetLayer());
+    }
+
+    /**
+     * Hides the hatchet once thrown, until the Marauder aims again. The throw is the
+     * trident's, which moves the item away from the hand.
+     */
+    private static final class HatchetLayer extends PatchedItemInHandLayer<Marauder, MobPatch<Marauder>, IllagerModel<Marauder>> {
+        @Override
+        protected void renderLayer(MobPatch<Marauder> entitypatch, Marauder marauder,
+                                   RenderLayer<Marauder, IllagerModel<Marauder>> vanillaLayer, PoseStack poseStack,
+                                   MultiBufferSource buffer, int packedLight, OpenMatrix4f[] poses, float bob, float yRot,
+                                   float xRot, float partialTicks) {
+            if (marauder.isAggressive() && !marauder.isUsingItem()) {
+                return;
+            }
+            super.renderLayer(entitypatch, marauder, vanillaLayer, poseStack, buffer, packedLight, poses, bob, yRot, xRot, partialTicks);
+        }
     }
 }

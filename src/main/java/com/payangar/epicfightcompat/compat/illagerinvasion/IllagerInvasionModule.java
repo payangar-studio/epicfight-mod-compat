@@ -2,6 +2,7 @@ package com.payangar.epicfightcompat.compat.illagerinvasion;
 
 import com.payangar.epicfightcompat.compat.CompatModule;
 import com.payangar.epicfightcompat.compat.EpicFightAttributeHelper;
+import com.payangar.epicfightcompat.compat.ShooterIllagerPatch;
 import com.payangar.epicfightcompat.compat.illagerinvasion.client.PAlchemistRenderer;
 import com.payangar.epicfightcompat.compat.illagerinvasion.client.PArchivistRenderer;
 import com.payangar.epicfightcompat.compat.illagerinvasion.client.PBasherRenderer;
@@ -47,14 +48,12 @@ import yesman.epicfight.world.capabilities.entitypatch.mob.SkeletonPatch;
  * <p>Patch mapping:
  * <ul>
  *   <li>{@code basher} -> {@link VindicatorPatch}, BIPED armature.</li>
- *   <li>{@code marauder} -> {@link VindicatorPatch}, BIPED armature. (Vanilla
- *       {@code PillagerPatch} is locked to {@code Pillager}; the hatchet-throw
- *       goal survives goal stripping and keeps the ranged kit alive.)</li>
  *   <li>{@code provoker} / {@code archivist} / {@code necromancer} /
  *       {@code sorcerer} / {@code firecaller} / {@code invoker} ->
  *       {@link EvokerPatch} (all extend {@code SpellcasterIllager}).</li>
- *   <li>{@code alchemist} / {@code inquisitor} -> {@link VindicatorPatch}
- *       (both extend {@code AbstractIllager} directly).</li>
+ *   <li>{@code inquisitor} -> {@link VindicatorPatch}.</li>
+ *   <li>{@code alchemist} / {@code marauder} -> {@link ShooterIllagerPatch}: they
+ *       only fight with their bow, potions or hatchet.</li>
  *   <li>{@code surrendered} -> {@link SkeletonPatch}, SKELETON armature.</li>
  * </ul>
  *
@@ -104,13 +103,13 @@ public final class IllagerInvasionModule implements CompatModule {
         EntityType<Surrendered> surrendered = ModEntityTypes.SURRENDERED_ENTITY_TYPE.value();
 
         event.registerEntityPatch(basher, BipedIdleVindicatorPatch::new);
-        event.registerEntityPatch(marauder, BipedIdleVindicatorPatch::new);
+        event.registerEntityPatch(marauder, ShooterIllagerPatch::new);
         event.registerEntityPatch(provoker, BipedIdleEvokerPatch::new);
         event.registerEntityPatch(archivist, EvokerPatch::new);
         event.registerEntityPatch(necromancer, BipedIdleEvokerPatch::new);
         event.registerEntityPatch(sorcerer, EvokerPatch::new);
         event.registerEntityPatch(firecaller, BipedIdleEvokerPatch::new);
-        event.registerEntityPatch(alchemist, BipedIdleVindicatorPatch::new);
+        event.registerEntityPatch(alchemist, ShooterIllagerPatch::new);
         event.registerEntityPatch(inquisitor, BipedIdleVindicatorPatch::new);
         event.registerEntityPatch(invoker, EvokerPatch::new);
         event.registerEntityPatch(surrendered, SkeletonPatch::new);
