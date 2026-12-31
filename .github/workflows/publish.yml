@@ -104,9 +104,14 @@ jobs:
           path: build/publishMods/
           retention-days: 7
 
+  # One job per platform: running a failed one again does not upload twice to the other.
   publish:
     needs: check
     if: ${{ !inputs.dry-run }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [Modrinth, Curseforge]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -177,4 +182,5 @@ jobs:
       - name: Publish
         env:
           VERSION: ${{ needs.check.outputs.version }}
-        run: ./gradlew publishMods "-Pmod_version=$VERSION" --console=plain
+          PLATFORM: ${{ matrix.platform }}
+        run: ./gradlew "publish$PLATFORM" "-Pmod_version=$VERSION" --console=plain
