@@ -13,9 +13,8 @@ import yesman.epicfight.world.capabilities.entitypatch.mob.VindicatorPatch;
  * {@link Animations#BIPED_IDLE} / {@link Animations#BIPED_WALK}.
  *
  * <p>Used for Illager Invasion mobs whose silhouette breaks with crossed arms:
- * Marauder (hatchet thrower's stance reads as arms-at-sides), Inquisitor
- * (armored shoulder pads clip into the chest in the crossed pose), Alchemist
- * (potion-thrower), and Basher (for visual consistency across the module).
+ * Inquisitor (armored shoulder pads clip into the chest in the crossed pose), and
+ * Basher (for visual consistency across the module).
  */
 public class BipedIdleVindicatorPatch<T extends PathfinderMob> extends VindicatorPatch<T> {
     public BipedIdleVindicatorPatch(T original) {

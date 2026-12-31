@@ -6,6 +6,7 @@ import com.izofar.takesapillage.common.entity.Legioner;
 import com.izofar.takesapillage.common.entity.Skirmisher;
 import com.payangar.epicfightcompat.compat.CompatModule;
 import com.payangar.epicfightcompat.compat.EpicFightAttributeHelper;
+import com.payangar.epicfightcompat.compat.ShooterIllagerPatch;
 import com.payangar.epicfightcompat.compat.ittakesapillage.client.PArcherRenderer;
 import com.payangar.epicfightcompat.compat.ittakesapillage.client.PClayGolemRenderer;
 import com.payangar.epicfightcompat.compat.ittakesapillage.client.PLegionerRenderer;
@@ -38,10 +39,8 @@ import yesman.epicfight.gameasset.Armatures;
  *
  * <p>Patch mapping:
  * <ul>
- *   <li>{@code archer} -> {@link BipedIdleVindicatorPatch}, BIPED armature.
- *       (Vanilla {@code PillagerPatch} is locked to {@code Pillager}; the
- *       {@code RangedBowAttackGoal} survives goal stripping and keeps the
- *       ranged kit alive.)</li>
+ *   <li>{@code archer} -> {@link ShooterIllagerPatch}, BIPED armature: it only
+ *       fights with its bow.</li>
  *   <li>{@code skirmisher} -> {@link BipedIdleVindicatorPatch}, BIPED armature.
  *       The mod model's custom skirt geometry rides the BODY bone after
  *       baking via {@link yesman.epicfight.api.client.model.transformer.HumanoidModelBaker#VANILLA_TRANSFORMER}.</li>
@@ -81,7 +80,7 @@ public final class ItTakesAPillageModule implements CompatModule {
 
     @Override
     public void registerEntityPatches(EntityPatchRegistryEvent event) {
-        event.registerEntityPatch(archer(), BipedIdleVindicatorPatch::new);
+        event.registerEntityPatch(archer(), ShooterIllagerPatch::new);
         event.registerEntityPatch(skirmisher(), BipedIdleVindicatorPatch::new);
         event.registerEntityPatch(legioner(), BipedIdleVindicatorPatch::new);
         event.registerEntityPatch(clayGolem(), ClayGolemPatch::new);
