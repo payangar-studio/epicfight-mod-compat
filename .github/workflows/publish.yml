@@ -1,0 +1,180 @@
+# Publishes the mod to Modrinth and CurseForge when a release tag is pushed.
+#
+# Same system as the mods managed by mc-cli (`publish-mod.yml` there), copied
+# because this mod is not managed by it: once it is migrated, `mod update` lays
+# down its own workflow and this file goes away.
+#
+# The tag is `v<version>` or `v<version>+<minecraft>` (`v1.2.0+1.21.1`). Its commit
+# must be on the branch named after the Minecraft version, and hold
+# changelogs/<version>.md. Running this workflow by hand from a tag, with
+# `dry-run`, shows what would be published without publishing.
+#
+# Repository variables:
+# - INFISICAL_URL: URL of the vault;
+# - INFISICAL_IDENTITY_ID: id of the vault identity `ci-minecraft`.
+
+name: Publish
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Check the tag and describe the version without publishing it
+        type: boolean
+        default: true
+
+permissions: {}
+
+env:
+  VAULT_PROJECT: minecraft
+  VAULT_ENVIRONMENT: prod
+  VAULT_PATH: /app
+  USER_AGENT: payangar-studio/epicfight-mod-compat publish-workflow
+
+jobs:
+  # Without access to the vault: a dry run may run from any branch.
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Every branch: the guard compares the tag with its version branch.
+          fetch-depth: 0
+
+      - name: Check the tag
+        id: tag
+        env:
+          DRY_RUN: ${{ inputs.dry-run }}
+        run: |
+          if [[ "$GITHUB_REF_TYPE" != tag ]]; then
+            if [[ "$DRY_RUN" == true ]]; then
+              echo "::notice::$GITHUB_REF is not a tag: dry run of version 0.0.0-dev, without guard."
+              echo "version=0.0.0-dev" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "::error::Publishing runs on a tag, and $GITHUB_REF is not one."
+            exit 1
+          fi
+          tag="$GITHUB_REF_NAME"
+          if [[ ! "$tag" =~ ^v([0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?)(\+([0-9A-Za-z.-]+))?$ ]]; then
+            echo "::error::Tag $tag is not a release tag: name it v<version> or v<version>+<minecraft>."
+            exit 1
+          fi
+          version="${BASH_REMATCH[1]}"
+          tagged="${BASH_REMATCH[4]}"
+          minecraft=$(sed -n 's/^minecraft_version=//p' gradle.properties)
+          if [[ -n "$tagged" && "$tagged" != "$minecraft" ]]; then
+            echo "::error::Tag $tag names Minecraft $tagged, but its commit is a Minecraft $minecraft mod (gradle.properties)."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" "origin/$minecraft"; then
+            echo "::error::Tag $tag is not on its version branch: merge the work into $minecraft, then tag a commit of $minecraft."
+            exit 1
+          fi
+          if ! grep -qs '[^[:space:]]' "changelogs/$version.md"; then
+            echo "::error::Tag $tag has no changelogs/$version.md, or it holds no notes: commit them on $minecraft, then move the tag onto that commit."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: ${{ inputs.dry-run }}
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Describe the version
+        if: ${{ inputs.dry-run }}
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: ./gradlew publishMods "-Pmod_version=$VERSION" -PdryRun=true --console=plain
+
+      - name: Keep the description of a dry run
+        if: ${{ inputs.dry-run }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: publish-dry-run
+          path: build/publishMods/
+          retention-days: 7
+
+  publish:
+    needs: check
+    if: ${{ !inputs.dry-run }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # The vault grants the secrets against the OIDC token of the tag.
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Read the secrets from the vault
+        env:
+          VAULT_URL: ${{ vars.INFISICAL_URL }}
+          IDENTITY_ID: ${{ vars.INFISICAL_IDENTITY_ID }}
+        run: |
+          # A failed request fails its pipeline, not only the last jq.
+          set -o pipefail
+          if [[ -z "$VAULT_URL" || -z "$IDENTITY_ID" ]]; then
+            echo "::error::Set the repository variables INFISICAL_URL and INFISICAL_IDENTITY_ID (Settings, Secrets and variables, Actions, Variables), then run the workflow again from the tag."
+            exit 1
+          fi
+          vault="${VAULT_URL%/}"
+          audience="https://github.com/$GITHUB_REPOSITORY_OWNER"
+          jwt=$(curl -sS --fail -G -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            --data-urlencode "audience=$audience" "$ACTIONS_ID_TOKEN_REQUEST_URL" | jq -r '.value // empty') || jwt=""
+          if [[ -z "$jwt" ]]; then
+            echo "::error::GitHub gave no OIDC token: the calling job must grant \`id-token: write\`."
+            exit 1
+          fi
+          echo "::add-mask::$jwt"
+          token=$(jq -n --arg identityId "$IDENTITY_ID" --arg jwt "$jwt" '{identityId: $identityId, jwt: $jwt}' |
+            curl -sS --fail -A "$USER_AGENT" -H "Content-Type: application/json" --data @- \
+              "$vault/api/v1/auth/oidc-auth/login" | jq -r '.accessToken // empty') || token=""
+          if [[ -z "$token" ]]; then
+            echo "::error::The vault refused the login of identity ci-minecraft for $GITHUB_REPOSITORY on $GITHUB_REF."
+            exit 1
+          fi
+          echo "::add-mask::$token"
+          # Project slugs carry a random suffix: the project is found by name.
+          slug=$(curl -sS --fail -A "$USER_AGENT" -H "Authorization: Bearer $token" \
+            "$vault/api/v1/workspace" | jq -r --arg name "$VAULT_PROJECT" '.workspaces[] | select(.name == $name) | .slug')
+          if [[ -z "$slug" ]]; then
+            echo "::error::Vault project $VAULT_PROJECT is not visible to identity ci-minecraft."
+            exit 1
+          fi
+          secrets=$(curl -sS --fail -G -A "$USER_AGENT" -H "Authorization: Bearer $token" \
+            --data-urlencode "workspaceSlug=$slug" \
+            --data-urlencode "environment=$VAULT_ENVIRONMENT" \
+            --data-urlencode "secretPath=$VAULT_PATH" \
+            "$vault/api/v3/secrets/raw")
+          # Named like the variables the mod's build reads. Every token is
+          # required: with one only, the build would publish on one platform
+          # and fail on the other.
+          for name in MC_MODRINTH_TOKEN MC_CURSEFORGE_UPLOAD_TOKEN; do
+            value=$(jq -r --arg name "$name" '.secrets[] | select(.secretKey == $name) | .secretValue' <<<"$secrets")
+            if [[ -z "$value" ]]; then
+              echo "::error::$name is not in $VAULT_PROJECT:$VAULT_PATH of the vault: add it, then run the workflow again from the tag. Nothing was published."
+              exit 1
+            fi
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Publish
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: ./gradlew publishMods "-Pmod_version=$VERSION" --console=plain

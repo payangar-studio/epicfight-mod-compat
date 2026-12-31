@@ -1,6 +1,7 @@
 plugins {
     id 'java-library'
     id 'net.neoforged.moddev' version '2.0.134'
+    id 'me.modmuss50.mod-publish-plugin' version '2.2.1'
 }
 
 version = "${mod_version}-mc${minecraft_version}-neoforge"
@@ -194,5 +195,35 @@ jar {
                 'Implementation-Vendor'   : authors,
                 'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
         ])
+    }
+}
+
+// Run by the publish workflow. With -PdryRun=true, nothing is sent and the result is
+// written to build/publishMods. The tokens come from the environment.
+publishMods {
+    def number = "${mod_version}+${minecraft_version}-neoforge"
+    def notes = file("changelogs/${mod_version}.md")
+
+    dryRun = providers.gradleProperty('dryRun').map { it != 'false' }.orElse(false)
+    file = tasks.named('jar').flatMap { it.archiveFile }
+    version = number
+    displayName = "${display_name} ${number}"
+    type = mod_version.contains('-alpha') ? ALPHA : mod_version.contains('-') ? BETA : STABLE
+    modLoaders.add('neoforge')
+    changelog = providers.provider { notes.isFile() ? notes.text : '(no notes)' }
+
+    modrinth {
+        projectId = modrinth_project_id
+        accessToken = providers.environmentVariable('MC_MODRINTH_TOKEN')
+        minecraftVersions.add(minecraft_version)
+        requires('epic-fight')
+    }
+    curseforge {
+        projectId = curseforge_project_id
+        accessToken = providers.environmentVariable('MC_CURSEFORGE_UPLOAD_TOKEN')
+        minecraftVersions.add(minecraft_version)
+        client = true
+        server = true
+        requires('epic-fight-mod')
     }
 }
