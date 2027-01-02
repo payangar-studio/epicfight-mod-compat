@@ -31,7 +31,6 @@ import yesman.epicfight.world.capabilities.entitypatch.mob.EndermanPatch;
 import yesman.epicfight.world.capabilities.entitypatch.mob.PiglinPatch;
 import yesman.epicfight.world.capabilities.entitypatch.mob.VexPatch;
 import yesman.epicfight.world.capabilities.entitypatch.mob.WitherSkeletonPatch;
-import yesman.epicfight.world.capabilities.entitypatch.mob.ZombiePatch;
 
 /**
  * Eternal Nether compat module. Drives everything from Java -- no datapack JSON --
@@ -57,10 +56,7 @@ import yesman.epicfight.world.capabilities.entitypatch.mob.ZombiePatch;
  *
  * <p>{@code piglin_prisoner} extends {@code AbstractPiglin}, so neither
  * {@code PiglinPatch} ({@code Piglin}) nor {@code PiglinBrutePatch}
- * ({@code PiglinBrute}) accept it without a {@code ClassCastException}. We
- * fall back on {@link ZombiePatch} (generic on {@code PathfinderMob}, biped
- * animations) so the Prisoner gets EF combat motion -- the original had no
- * animation at all under the datapack route.
+ * ({@code PiglinBrute}) accept it: {@link PiglinPrisonerPatch} stands in.
  *
  * <p>Skipped entities (no clean mapping):
  * <ul>
@@ -98,7 +94,7 @@ public final class EternalNetherModule implements CompatModule {
         event.registerEntityPatch(wraither, WitherSkeletonPatch::new);
         event.registerEntityPatch(knight, WitherSkeletonPatch::new);
         event.registerEntityPatch(corpor, WitherSkeletonPatch::new);
-        event.registerEntityPatch(prisoner, ZombiePatch::new);
+        event.registerEntityPatch(prisoner, PiglinPrisonerPatch::new);
 
         // The vanilla EF patches below are bound to their fixed-type parent class:
         // VexPatch(Vex), EndermanPatch(EnderMan), PiglinPatch(Piglin). Eternal
