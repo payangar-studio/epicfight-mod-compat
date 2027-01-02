@@ -36,7 +36,6 @@ import yesman.epicfight.world.capabilities.entitypatch.mob.PiglinPatch;
 import yesman.epicfight.world.capabilities.entitypatch.mob.SkeletonPatch;
 import yesman.epicfight.world.capabilities.entitypatch.mob.VexPatch;
 import yesman.epicfight.world.capabilities.entitypatch.mob.WitherSkeletonPatch;
-import yesman.epicfight.world.capabilities.entitypatch.mob.ZombiePatch;
 
 import java.util.Optional;
 
@@ -68,10 +67,7 @@ import java.util.Optional;
  *
  * <p>{@code piglin_prisoner} extends {@code AbstractPiglin}, so neither
  * {@code PiglinPatch} ({@code Piglin}) nor {@code PiglinBrutePatch}
- * ({@code PiglinBrute}) accept it without a {@code ClassCastException}. We
- * fall back on {@link ZombiePatch} (generic on {@code PathfinderMob}, biped
- * animations) so the Prisoner gets EF combat motion -- the original had no
- * animation at all under the datapack route.
+ * ({@code PiglinBrute}) accept it: {@link PiglinPrisonerPatch} stands in.
  *
  * <p>Skipped entities (no clean mapping):
  * <ul>
@@ -106,7 +102,7 @@ public final class BygoneNetherModule implements CompatModule {
         EpicFightPatchHelper.registerEntityPatch(event, wraither(), WitherSkeletonPatch::new);
         EpicFightPatchHelper.registerEntityPatch(event, knight(), WitherSkeletonPatch::new);
         EpicFightPatchHelper.registerEntityPatch(event, corpor(), WitherSkeletonPatch::new);
-        EpicFightPatchHelper.registerEntityPatch(event, piglinPrisoner(), ZombiePatch::new);
+        EpicFightPatchHelper.registerEntityPatch(event, piglinPrisoner(), PiglinPrisonerPatch::new);
         piglinSkeleton().ifPresent(entityType -> EpicFightPatchHelper.registerEntityPatch(event, entityType, SkeletonPatch::new));
 
         // VexPatch, EndermanPatch and PiglinPatch are bound to their fixed
