@@ -21,6 +21,8 @@ public class PiglinPrisonerPatch extends HumanoidMobPatch<PiglinPrisoner> {
     /** One rank further than in the piglin brain, where Epic Fight looks for it. */
     private static final int MOVE_TO_TARGET_PRIORITY = 2;
 
+    private boolean chaseReplaced;
+
     public PiglinPrisonerPatch(PiglinPrisoner original) {
         super(original, Factions.PIGLINS);
     }
@@ -59,8 +61,13 @@ public class PiglinPrisonerPatch extends HumanoidMobPatch<PiglinPrisoner> {
         BrainRecomposer.recomposePiglinBrain(this.original.getBrain(),
                 builder == null ? null : new AnimatedCombatBehavior<>(this, builder.build(this)),
                 new MoveToTargetSinkStopInaction());
-        BrainRecomposer.replaceBehavior(this.original.getBrain(), Activity.CORE, MOVE_TO_TARGET_PRIORITY,
-                new MoveToTargetSinkStopInaction(), MoveToTargetSink.class);
+        // Once only: this runs again on every hand change, and a running MoveToTargetSink that is
+        // swapped out never clears its path, which leaves the next one unable to start.
+        if (!this.chaseReplaced) {
+            BrainRecomposer.replaceBehavior(this.original.getBrain(), Activity.CORE, MOVE_TO_TARGET_PRIORITY,
+                    new MoveToTargetSinkStopInaction(), MoveToTargetSink.class);
+            this.chaseReplaced = true;
+        }
     }
 
     @Override
